@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>勤務時間・日数換算ツール</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 500px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: #f4f6f8;
+            color: #333;
+        }
+        .card {
+            background: #ffffff;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            font-size: 1.25rem;
+            margin-top: 0;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            font-size: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .preset-btns {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .preset-btn {
+            background-color: #e0e0e0;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .preset-btn:hover {
+            background-color: #d0d0d0;
+        }
+        .btn-reset {
+            width: 100%;
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px;
+            font-size: 0.95rem;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 8px;
+            font-weight: bold;
+        }
+        .btn-reset:hover {
+            background-color: #5a6268;
+        }
+        .result-box {
+            margin-top: 20px;
+            padding: 16px;
+            background-color: #eef6ff;
+            border-left: 4px solid #0066cc;
+            border-radius: 4px;
+        }
+        .result-item {
+            margin-bottom: 8px;
+        }
+        .result-item:last-child {
+            margin-bottom: 0;
+        }
+        .result-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #0066cc;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>勤務時間・日数換算ツール</h1>
+
+    <div class="form-group">
+        <label>1日の所定労働時間（時間）</label>
+        <input type="number" id="workHoursPerDay" value="6.75" step="0.25" min="0.1">
+        <div class="preset-btns">
+            <button class="preset-btn" type="button" onclick="setWorkHours(8)">8時間</button>
+            <button class="preset-btn" type="button" onclick="setWorkHours(6.75)">6.75時間</button>
+            <button class="preset-btn" type="button" onclick="setWorkHours(7.5)">7.5時間</button>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>換算したい時間（時間）</label>
+        <input type="number" id="targetHours" value="1" step="0.25" min="0">
+    </div>
+
+    <button class="btn-reset" type="button" onclick="resetForm()">リセット</button>
+
+    <div class="result-box">
+        <div class="result-item">
+            <span>日数換算（少数第3位四捨五入）：</span><br>
+            <span class="result-value" id="daysResult">0</span> 日分
+        </div>
+        <hr style="border: none; border-top: 1px solid #d0e0f0; margin: 12px 0;">
+        <div class="result-item">
+            <span>内訳表示：</span><br>
+            <span class="result-value" id="breakdownResult" style="font-size: 1.1rem;">0日 0時間 0分</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 初期値の定義
+    const DEFAULT_WORK_HOURS = 6.75;
+    const DEFAULT_TARGET_HOURS = 1;
+
+    function calculate() {
+        const workHoursPerDay = parseFloat(document.getElementById('workHoursPerDay').value);
+        const targetHours = parseFloat(document.getElementById('targetHours').value);
+
+        if (!workHoursPerDay || workHoursPerDay <= 0 || isNaN(targetHours) || targetHours < 0) {
+            document.getElementById('daysResult').innerText = '-';
+            document.getElementById('breakdownResult').innerText = '-';
+            return;
+        }
+
+        // 1. 日数計算（toFixed(2)で小数第3位を四捨五入し、第2位まで表示）
+        const days = targetHours / workHoursPerDay;
+        document.getElementById('daysResult').innerText = days.toFixed(2);
+
+        // 2. 日・時間・分に分解計算
+        const fullDays = Math.floor(days);
+        const remainingHoursTotal = targetHours % workHoursPerDay;
+        const remainingHours = Math.floor(remainingHoursTotal);
+        const remainingMinutes = Math.round((remainingHoursTotal - remainingHours) * 60);
+
+        document.getElementById('breakdownResult').innerText = 
+            `${fullDays}日 ${remainingHours}時間 ${remainingMinutes}分`;
+    }
+
+    function setWorkHours(hours) {
+        document.getElementById('workHoursPerDay').value = hours;
+        calculate();
+    }
+
+    // 入力値を初期状態に戻すリセット機能
+    function resetForm() {
+        document.getElementById('workHoursPerDay').value = DEFAULT_WORK_HOURS;
+        document.getElementById('targetHours').value = DEFAULT_TARGET_HOURS;
+        calculate();
+    }
+
+    // リアルタイム計算用イベントリスナー
+    document.getElementById('workHoursPerDay').addEventListener('input', calculate);
+    document.getElementById('targetHours').addEventListener('input', calculate);
+
+    // 初期実行
+    calculate();
+</script>
+
+</body>
+</html>
